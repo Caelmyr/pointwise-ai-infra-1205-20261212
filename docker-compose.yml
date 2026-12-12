@@ -1,0 +1,13 @@
+services:
+  app:
+    build: .
+    ports:
+      - "${PORT:-24423}:24423"
+    environment:
+      PYTHONPATH: /app/src
+    volumes:
+      - coatdrift-data:/app/data
+
+volumes:
+  coatdrift-data:
+

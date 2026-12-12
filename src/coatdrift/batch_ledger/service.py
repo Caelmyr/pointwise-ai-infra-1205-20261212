@@ -6,7 +6,10 @@ class LedgerService:
         self.repository = repository
 
     def save_intake(self, intake):
-        return self.repository.save_observations(intake.observations)
+        inserted, conflicts = self.repository.save_observations_with_conflicts(
+            intake.observations
+        )
+        return inserted, conflicts
 
     def save_diagnosis(self, diagnosis):
         self.repository.save_diagnosis(diagnosis)

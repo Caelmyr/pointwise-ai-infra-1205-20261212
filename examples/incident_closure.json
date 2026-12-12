@@ -1,0 +1,5 @@
+[
+  {"observation_id":"c-left","batch_id":"B-77C","head_id":"head-b","lot_id":"lot-77","position":"left","inline_um":"10","coupon_um":"10","control_residual_um":"0","revision":2,"recipe_version":4,"valid":true},
+  {"observation_id":"c-center","batch_id":"B-77C","head_id":"head-b","lot_id":"lot-77","position":"center","inline_um":"10","coupon_um":"10","control_residual_um":"0","revision":2,"recipe_version":4,"valid":true},
+  {"observation_id":"c-right","batch_id":"B-77C","head_id":"head-b","lot_id":"lot-77","position":"right","inline_um":"10","coupon_um":"10","control_residual_um":"0","revision":2,"recipe_version":4,"valid":true}
+]

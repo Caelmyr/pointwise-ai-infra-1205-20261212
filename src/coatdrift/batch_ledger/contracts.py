@@ -6,6 +6,10 @@ class DecisionConflict(ValueError):
     """Raised for stale or incompatible custody actions."""
 
 
+class QuotaConsumed(DecisionConflict):
+    """Raised when a one-time claim quota was already consumed."""
+
+
 @dataclass(frozen=True)
 class BatchDecision:
     decision_id: str
@@ -67,9 +71,10 @@ class CustodyClaim:
     lot_id: str
     recipe_version: int
     created_at: str
+    request_id: str | None = None
 
     def payload(self) -> dict:
-        return {
+        result = {
             "claim_id": self.claim_id,
             "decision_id": self.decision_id,
             "batch_id": self.batch_id,
@@ -78,4 +83,7 @@ class CustodyClaim:
             "recipe_version": self.recipe_version,
             "created_at": self.created_at,
         }
+        if self.request_id is not None:
+            result["request_id"] = self.request_id
+        return result
 

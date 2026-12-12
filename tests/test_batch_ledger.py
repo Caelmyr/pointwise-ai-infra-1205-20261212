@@ -73,3 +73,28 @@ class TestBatchLedger(unittest.TestCase):
         self.store.save_observations((observation("o-1", 1),))
         self.assertEqual(self.store.counts()["thickness_observations"], 1)
 
+    def test_identical_resend_is_persisted_idempotent(self):
+        self.store.save_observations((observation("o-1", 1),))
+        inserted, conflicts = self.store.save_observations_with_conflicts(
+            (observation("o-1", 1),)
+        )
+        self.assertEqual((inserted, conflicts), (0, ()))
+        self.assertEqual(self.store.observation_rows()[0]["inline_um"], "1")
+
+    def test_same_revision_conflict_is_refused_by_ledger(self):
+        self.store.save_observations((observation("o-1", 1),))
+        inserted, conflicts = self.store.save_observations_with_conflicts(
+            (observation("o-1", 9),)
+        )
+        self.assertEqual(inserted, 0)
+        self.assertEqual(conflicts, (("o-1", 1),))
+        # The originally stored evidence is untouched.
+        self.assertEqual(self.store.observation_rows()[0]["inline_um"], "1")
+
+    def test_late_older_revision_never_overwrites(self):
+        self.store.save_observations((observation("o-1", 1, revision=2),))
+        self.store.save_observations((observation("o-1", 9, revision=1),))
+        row = self.store.observation_rows()[0]
+        self.assertEqual(row["revision"], 2)
+        self.assertEqual(row["inline_um"], "1")
+

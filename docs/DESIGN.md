@@ -14,9 +14,10 @@
 | `residual_profile` | 生成批次位置残差、控制片修正和斜率 | `GET /v1/diagnosis` | `src/coatdrift/residual_profile/` | `tests/test_residual_profile.py` |
 | `drift_diagnosis` | 识别稳定、测厚仪、执行机构和材料风险 | `GET /v1/diagnosis` | `src/coatdrift/drift_diagnosis/` | `tests/test_drift_diagnosis.py` |
 | `recipe_registry` | 保存配方版本、位置顺序和诊断门限 | `POST /v1/configure` | `src/coatdrift/recipe_registry/` | `tests/test_recipe_registry.py` |
-| `batch_ledger` | 事务保存观测、诊断、判定和回执 | SQLite | `src/coatdrift/batch_ledger/` | `tests/test_batch_ledger.py` |
+| `batch_ledger` | 事务保存观测、诊断、判定、隔离单和回执 | SQLite | `src/coatdrift/batch_ledger/` | `tests/test_batch_ledger.py` |
 | `custody_gateway` | 批次级留置/放行判定与实际领取 | `/v1/decisions` / `/v1/claims` | `src/coatdrift/custody_gateway/` | `tests/test_custody_gateway.py` |
-| `diagnostic_probe` | 乱序、重送、平移对拍和线性基线 | `bench` / `fuzz` | `src/coatdrift/diagnostic_probe/` | `tests/test_diagnostic_probe.py` |
+| `quarantine_office` | 固定整浆料批留置策略、事件隔离单、修订与关闭 | `/v1/quarantine/orders` | `src/coatdrift/quarantine_office/` | `tests/test_quarantine_office.py` |
+| `diagnostic_probe` | 乱序、重送、平移对拍和线性基线 | `bench` / `fuzz` / `fault-replay` | `src/coatdrift/diagnostic_probe/` | `tests/test_diagnostic_probe.py` |
 
 ## 3. 关键边界条件与防错设计
 
@@ -37,11 +38,15 @@
 - 位置剖面不可压缩成仅一个批次均值。
 - 诊断固定输入证据摘要、配方版本和门限。
 - 稳定批次可签发批次级放行；不稳定或未闭合风险保持留置。
-- 判定编号、诊断摘要和领取状态在重开后保持可读。
+- 事件隔离固定使用 `whole-lot-hold` 策略并持久化，报告、隔离单和领取共用同一判定。
+- 已签发隔离单不可静默改写：新证据追加 `revised`/`closed` 事件，原单诊断摘要保持不变。
+- 领取独立校验隔离状态、四项身份、配方版本、诊断摘要和一次性资格。
+- 判定编号、诊断摘要、隔离事件和领取状态在重开后保持可读。
 
 ## 5. 当前范围与运行边界
 
 - 纯 Python 3.11 标准库运行，无外部中间件。
-- 当前产品支持稳定批次放行和单批留置判定；事件级窄范围隔离与整浆料批隔离属于后续业务扩展。
+- 产品支持稳定批次放行、单批留置判定，以及整浆料批事件隔离（含修订与关闭的追加事件流）。
+- 窄范围隔离属于被明确放弃的备选策略，不提供实现，避免报告与实际领取不一致。
 - 设备维护动作和实物返工执行不在当前服务范围。
 

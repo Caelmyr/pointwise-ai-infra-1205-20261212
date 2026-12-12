@@ -16,6 +16,11 @@ ROUTES = (
     ("POST", "/v1/claims"),
     ("GET", "/v1/audit"),
     ("GET", "/v1/snapshot"),
+    ("GET", "/v1/quarantine/policy"),
+    ("GET", "/v1/quarantine/orders"),
+    ("POST", "/v1/quarantine/orders"),
+    ("POST", "/v1/quarantine/orders/{id}/revise"),
+    ("POST", "/v1/quarantine/orders/{id}/close"),
 )
 
 
@@ -63,6 +68,12 @@ def handler_for(workbench):
                 if path == "/v1/snapshot":
                     with workbench.lock:
                         return self.reply(200, workbench.snapshot())
+                if path == "/v1/quarantine/policy":
+                    with workbench.lock:
+                        return self.reply(200, workbench.quarantine_policy())
+                if path == "/v1/quarantine/orders":
+                    with workbench.lock:
+                        return self.reply(200, {"items": workbench.quarantine_orders()})
                 return self.reply(404, {"error": "not found"})
             except Exception as error:
                 return self.reply(400, {
@@ -88,6 +99,36 @@ def handler_for(workbench):
                     result = workbench.decide_batch(batch_id)
                 elif path == "/v1/claims":
                     result = workbench.claim(data)
+                elif path == "/v1/quarantine/orders":
+                    result = workbench.open_quarantine(
+                        data["lot_id"], data.get("note", "")
+                    )
+                elif (
+                    path.startswith("/v1/quarantine/orders/")
+                    and path.endswith("/revise")
+                ):
+                    order_id = path.split("/")[4]
+                    result = workbench.revise_quarantine(
+                        data["lot_id"], data.get("note", "")
+                    )
+                    if result["order"]["order_id"] != order_id:
+                        return self.reply(400, {
+                            "error": "order id does not match lot",
+                            "reason": "identity-mismatch",
+                        })
+                elif (
+                    path.startswith("/v1/quarantine/orders/")
+                    and path.endswith("/close")
+                ):
+                    order_id = path.split("/")[4]
+                    result = workbench.close_quarantine(
+                        data["lot_id"], data.get("note", "")
+                    )
+                    if result["order"]["order_id"] != order_id:
+                        return self.reply(400, {
+                            "error": "order id does not match lot",
+                            "reason": "identity-mismatch",
+                        })
                 else:
                     return self.reply(404, {"error": "not found"})
                 return self.reply(200, result)
